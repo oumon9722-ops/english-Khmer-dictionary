@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Get.find<MyData>().words.assignAll(result);
                       },
                     ),
-                    IconButton(
+                    Obx(() => IconButton(
                       icon: Icon(
                         myData.isFavorite(Map<String, dynamic>.from(wordItem))
                             ? Icons.bookmark
@@ -193,7 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         );
                       },
-                    ),
+                    ),)
                   ],
                 ),
               ),

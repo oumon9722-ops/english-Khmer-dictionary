@@ -45,7 +45,6 @@ return Obx(() {
           icon: Icon(Icons.arrow_back, color: Colors.white),
         ),
         title: Text("Detail", style: TextStyle(color: Colors.white)),
-        actions: [IconButton(onPressed: () {}, icon: Icon(Icons.apps, color: Colors.white))],
         bottom: PreferredSize(
           preferredSize: Size(double.infinity, 120),
           child: Column(
@@ -74,15 +73,21 @@ return Obx(() {
                     },
                     icon: Icon(Icons.copy, color: Colors.white),
                   ),
-                  IconButton(onPressed: () {}, icon: Icon(Icons.favorite, color: Colors.white)),
+               
                   IconButton(
                     onPressed: () {
-                      Share.share(
-                        "${d.words[d.index]['englishword']}\n"
-                        "${d.words[d.index]['englishphonetic']}\n"
-                        "${d.words[d.index]['khmerdef']}",
-                      );
-                    },
+                        // ចាប់ទិន្នន័យទាំងអស់បញ្ចូលគ្នាជាអត្ថបទតែមួយ
+                        String rawText =
+                            "${d.words[d.index]['englishword']}\n"
+                            "${d.words[d.index]['englishphonetic']}\n"
+                            "${d.words[d.index]['khmerdef']}";
+
+                        // ប្រើការ parse().body!.text ដើម្បីបកប្រែយកតែអក្សរសុទ្ធ (លុប HTML ទាំងអស់ដោយស្វ័យប្រវត្តិ)
+                        String cleanText = parse(rawText).body!.text;
+
+                        // ចែករំលែកអត្ថបទដែលស្អាត
+                        Share.share(cleanText);
+                      },
                     icon: Icon(Icons.share, color: Colors.white),
                   ),
                   IconButton(

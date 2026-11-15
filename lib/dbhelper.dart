@@ -58,7 +58,7 @@ class DBHelper {
     required String khmerphonetic,
     required String partofspeech,
   }) async {
-    // the last id ['SELECT MAX(id) as max_id FROM words']
+    // the last id [SELECT MAX(id) as max_id FROM words]
     final List<Map<String, dynamic>> maxIdResult = await db!.rawQuery('SELECT MAX(id) as max_id FROM words'); 
     int nextId = 1; // Default if table is completely empty
     
