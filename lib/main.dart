@@ -21,7 +21,7 @@ void main() async {
   await helper.initDB();
 
   List result = await helper.db!.rawQuery(
-     "SELECT * FROM words where englishword like 'A%' limit 50;",
+     "SELECT * FROM englishkhmer where englishword like 'A%' limit 50;",
    
   );
 

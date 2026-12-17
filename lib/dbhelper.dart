@@ -24,18 +24,21 @@ class DBHelper {
       );
     }
 
-    return await openDatabase(path);
+    return await openDatabase(
+      path,
+      onConfigure: (db) async => await db.execute('PRAGMA foreign_keys = ON;'),
+    );
   }
 
   // Get all words
   Future<List<Map<String, dynamic>>> getAllWords() async {
-    return await db!.query('words');
+    return await db!.query('englishkhmer');
   }
 
   // Search by English word
   Future<List<Map<String, dynamic>>> searchWord(String text) async {
     return await db!.rawQuery('''
-      SELECT * FROM words 
+      SELECT * FROM englishkhmer 
       WHERE englishword LIKE ? 
       ORDER BY 
         CASE 
@@ -58,16 +61,17 @@ class DBHelper {
     required String khmerphonetic,
     required String partofspeech,
   }) async {
-    // the last id [SELECT MAX(id) as max_id FROM words]
-    final List<Map<String, dynamic>> maxIdResult = await db!.rawQuery('SELECT MAX(id) as max_id FROM words'); 
+    // the last id [SELECT MAX(id) as max_id FROM englishkhmer]
+    final List<Map<String, dynamic>> maxIdResult = await db!.rawQuery('SELECT MAX(id) as max_id FROM englishkhmer'); 
     int nextId = 1; // Default if table is completely empty
     
     if (maxIdResult.isNotEmpty && maxIdResult[0]['max_id'] != null) {
       nextId = (maxIdResult[0]['max_id'] as int) + 1;
     }
     return await db!.insert(
-      'words',
+      'englishkhmer',
       {
+        'id': nextId,
         'englishword': englishword,
         'englishphonetic': englishphonetic,
         'khmerphonetic': khmerphonetic,
@@ -80,7 +84,7 @@ class DBHelper {
   await initDB();
 
   return await db!.update(
-    'words',
+    'englishkhmer',
     word,
     where: 'id = ?',
     whereArgs: [word['id']],

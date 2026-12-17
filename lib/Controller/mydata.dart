@@ -57,7 +57,7 @@ class MyData extends GetxController {
     // Save to the local SQLite database file
     int uniqueId = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-    await _dbHelper.db!.insert('words', {
+    await _dbHelper.db!.insert('englishkhmer', {
       'id': uniqueId,
       'englishword': english,
       'partofspeech': pos,
@@ -78,7 +78,7 @@ class MyData extends GetxController {
       
       await _dbHelper.initDB();
       List defaultList = await _dbHelper.db!.rawQuery(
-       "SELECT * FROM words where englishword like 'A%' limit 50;",
+       "SELECT * FROM englishkhmer where englishword like 'A%' limit 50;",
       );
       words.assignAll(defaultList);
     } else {

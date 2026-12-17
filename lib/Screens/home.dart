@@ -164,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         DBHelper helper = DBHelper();
                         await helper.initDB();
                         List<Map<String, dynamic>> result = await helper.db!
-                            .rawQuery("SELECT * FROM words");
+                            .rawQuery("SELECT * FROM englishkhmer");
                         Get.find<MyData>().words.assignAll(result);
                       },
                     ),

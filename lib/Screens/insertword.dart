@@ -101,14 +101,14 @@ class _AddWordScreenState extends State<AddWordScreen> {
     } else {
       // --- NEW INSERT MODE ---
       // Option A: Use your helper directly
-     final List<Map<String, dynamic>> maxIdResult = await helper.db!.rawQuery('SELECT MAX(id) as max_id FROM words');
+     final List<Map<String, dynamic>> maxIdResult = await helper.db!.rawQuery('SELECT MAX(id) as max_id FROM englishkhmer');
     int nextId = 1;
     if (maxIdResult.isNotEmpty && maxIdResult[0]['max_id'] != null) {
       nextId = (maxIdResult[0]['max_id'] as int) + 1;
     }
     
     row['id'] = nextId;
-    await helper.db!.insert('words', row);
+    await helper.db!.insert('englishkhmer', row);
       // OR Option B: Use your controller method (Uncomment below if you prefer your controller handling inserts)
       /*
       await Get.find<MyData>().addNewWord(
