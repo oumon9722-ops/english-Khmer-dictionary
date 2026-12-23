@@ -1,3 +1,4 @@
+
 import 'package:app/Controller/mydata.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:html/parser.dart';
 
 class DetailScreen extends StatefulWidget {
+  const DetailScreen({super.key});
+
   @override
   State<DetailScreen> createState() => _DetailScreenState();
 }
@@ -15,224 +18,423 @@ class DetailScreen extends StatefulWidget {
 class _DetailScreenState extends State<DetailScreen> {
   int currentIndex = 0;
 
-  FlutterTts flutterTts = FlutterTts();
+  final FlutterTts flutterTts = FlutterTts();
 
-  // Color Constants
   static const Color primaryBlue = Color(0xFF1A73E8);
 
   @override
+  void dispose() {
+    flutterTts.stop();
+    super.dispose();
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  Future<void> copyText(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+
+    if (!mounted) return;
+
+    showMessage("Copied to clipboard");
+  }
+
+  @override
   Widget build(BuildContext context) {
-    MyData d = Get.find<MyData>();
-    // SAFE CHECK (IMPORTANT)
+    final MyData d = Get.find<MyData>();
+
     if (d.words.isEmpty || d.index >= d.words.length) {
       return Scaffold(
-        body: Center(
-          child: Text("No data found"),
+        appBar: AppBar(
+          backgroundColor: primaryBlue,
+          foregroundColor: Colors.white,
+          title: const Text("Detail"),
+        ),
+        body: const Center(
+          child: Text("No word data found"),
         ),
       );
     }
-return Obx(() {
-  final isDark = d.isDarkMode.value;
 
-    return Scaffold(
-      backgroundColor: isDark ? Colors.grey[900] : Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: primaryBlue, // Changed from green.shade600
-        leading: IconButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          icon: Icon(Icons.arrow_back, color: Colors.white),
+    return Obx(() {
+      final isDark = d.isDarkMode.value;
+
+      final currentWord =
+          Map<String, dynamic>.from(d.words[d.index]);
+
+      final isFav = d.isFavorite(currentWord);
+
+      final englishWord =
+          (currentWord['englishword'] ?? '').toString();
+
+      final englishPhonetic =
+          (currentWord['englishphonetic'] ?? '').toString();
+
+      final khmerPhonetic =
+          (currentWord['khmerphonetic'] ?? '').toString();
+
+      final htmlContent =
+          (currentWord['khmerdef'] ?? '').toString();
+
+      final plainDefinition =
+          parse(htmlContent).body?.text ?? '';
+
+      return Scaffold(
+        backgroundColor:
+            isDark ? Colors.grey[900] : Colors.grey.shade100,
+
+        // APP BAR
+        appBar: AppBar(
+          backgroundColor: primaryBlue,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+
+          leading: IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
+          ),
+
+          title: const Text(
+            "Detail",
+            style: TextStyle(
+              color: Colors.white,
+            ),
+          ),
+
+          bottom: PreferredSize(
+            preferredSize: const Size(
+              double.infinity,
+              120,
+            ),
+            child: Column(
+              children: [
+                Text(
+                  englishWord,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                if ((currentWord['partofspeech'] ?? '')
+                    .toString()
+                    .isNotEmpty)
+                  Text(
+                    currentWord['partofspeech'].toString(),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 15,
+                    ),
+                  ),
+
+                const SizedBox(height: 8),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // COPY
+                    IconButton(
+                      tooltip: "Copy Phonetics",
+                      onPressed: () {
+                        copyText(
+                          "$englishPhonetic - $khmerPhonetic",
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.copy,
+                        color: Colors.white,
+                      ),
+                    ),
+
+                    // FAVORITE
+                    IconButton(
+                      tooltip: isFav
+                          ? "Remove Favorite"
+                          : "Add Favorite",
+                      onPressed: () {
+                        d.toggleFavorite(currentWord);
+
+                        showMessage(
+                          isFav
+                              ? "Removed from Favorites!"
+                              : "Added to Favorites!",
+                        );
+                      },
+                      icon: Icon(
+                        isFav
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: isFav
+                            ? Colors.redAccent
+                            : Colors.white,
+                      ),
+                    ),
+
+                    // SHARE
+                    IconButton(
+                      tooltip: "Share Word",
+                      onPressed: () {
+                        Share.share(
+                          "Word: $englishWord\n"
+                          "Phonetic: $englishPhonetic "
+                          "($khmerPhonetic)\n"
+                          "Definition: $plainDefinition",
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.share,
+                        color: Colors.white,
+                      ),
+                    ),
+
+                    // TEXT TO SPEECH
+                    IconButton(
+                      tooltip: "Pronounce",
+                      onPressed: () async {
+                        await flutterTts.setLanguage("en-US");
+                        await flutterTts.setPitch(1.0);
+                        await flutterTts.setSpeechRate(0.5);
+                        await flutterTts.speak(englishWord);
+                      },
+                      icon: const Icon(
+                        Icons.volume_up,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
         ),
-        title: Text("Detail", style: TextStyle(color: Colors.white)),
-        bottom: PreferredSize(
-          preferredSize: Size(double.infinity, 120),
+
+        // BODY
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(12),
+
           child: Column(
             children: [
-              Text(
-                "${d.words[d.index]['englishword']}",
-                style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              Text(
-                "${d.words[d.index]['partofspeech']}",
-                style: TextStyle(color: Colors.white70, fontSize: 14),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(
-                          text:
-                              "${d.words[d.index]['englishphonetic']} - ${d.words[d.index]['khmerphonetic']}",
+              // PHONETICS CARD
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.grey[850]
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "Phonetics",
+                          style: TextStyle(
+                            color: primaryBlue,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
-                      );
 
-                      Get.snackbar("Copied", "Phonetic copied");
-                    },
-                    icon: Icon(Icons.copy, color: Colors.white),
-                  ),
-               
-                  IconButton(
-                    onPressed: () {
-                        // ចាប់ទិន្នន័យទាំងអស់បញ្ចូលគ្នាជាអត្ថបទតែមួយ
-                        String rawText =
-                            "${d.words[d.index]['englishword']}\n"
-                            "${d.words[d.index]['englishphonetic']}\n"
-                            "${d.words[d.index]['khmerdef']}";
+                        IconButton(
+                          icon: const Icon(
+                            Icons.copy,
+                            size: 20,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            copyText(
+                              "$englishPhonetic - $khmerPhonetic",
+                            );
+                          },
+                        ),
+                      ],
+                    ),
 
-                        // ប្រើការ parse().body!.text ដើម្បីបកប្រែយកតែអក្សរសុទ្ធ (លុប HTML ទាំងអស់ដោយស្វ័យប្រវត្តិ)
-                        String cleanText = parse(rawText).body!.text;
+                    const Divider(),
 
-                        // ចែករំលែកអត្ថបទដែលស្អាត
-                        Share.share(cleanText);
+                    const SizedBox(height: 4),
+
+                    Text(
+                      "English: [$englishPhonetic]",
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: isDark
+                            ? Colors.white70
+                            : Colors.black87,
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    Text(
+                      "Khmer: {$khmerPhonetic}",
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: primaryBlue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // DEFINITION CARD
+              Container(
+                padding: const EdgeInsets.all(16),
+
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.grey[850]
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "Definition",
+                          style: TextStyle(
+                            color: primaryBlue,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+
+                        IconButton(
+                          icon: const Icon(
+                            Icons.copy,
+                            size: 20,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            copyText(plainDefinition);
+                          },
+                        ),
+                      ],
+                    ),
+
+                    const Divider(),
+
+                    Html(
+                      data: htmlContent.isEmpty
+                          ? "<p>No definition available.</p>"
+                          : htmlContent,
+
+                      style: {
+                        "body": Style(
+                          fontSize: FontSize(16),
+                          color: isDark
+                              ? Colors.white70
+                              : Colors.black87,
+                          lineHeight: LineHeight(1.5),
+                        ),
                       },
-                    icon: Icon(Icons.share, color: Colors.white),
-                  ),
-                  IconButton(
-                    onPressed: () async {
-                      await flutterTts.setLanguage("en-US");
-                      await flutterTts.setPitch(1.0);
-                      await flutterTts.setSpeechRate(0.5);
-
-                      await flutterTts.speak(d.words[d.index]['englishword']);
-                    },
-                    icon: Icon(Icons.volume_up, color: Colors.white),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Container(
-              margin: EdgeInsets.all(12),
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "Phonetic",
-                        style: TextStyle(color: primaryBlue, fontWeight: FontWeight.bold), // Accented label
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.copy, color: Colors.grey),
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(
-                              text:
-                                  "${d.words[d.index]['englishphonetic']} - ${d.words[d.index]['khmerphonetic']}",
-                            ),
-                          );
 
-                          Get.snackbar("Copied", "Phonetic copied");
-                        },
-                      ),
-                    ],
-                  ),
-                  Divider(),
-                  Text(
-                    "${d.words[d.index]['englishphonetic']} - {${d.words[d.index]['khmerphonetic']}}",
-                    textAlign: TextAlign.left,
-                  ),
-                ],
-              ),
+        // BOTTOM NAVIGATION BAR
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: currentIndex,
+          selectedItemColor: primaryBlue,
+          unselectedItemColor: Colors.grey,
+
+          backgroundColor:
+              isDark ? Colors.grey[850] : Colors.white,
+
+          type: BottomNavigationBarType.fixed,
+
+          onTap: (index) {
+            setState(() {
+              currentIndex = index;
+            });
+
+            if (index == 0) {
+              Navigator.pop(context);
+            } else if (index == 1) {
+              Navigator.pushReplacementNamed(
+                context,
+                '/favorite',
+              );
+            } else if (index == 2) {
+              Navigator.pushReplacementNamed(
+                context,
+                '/history',
+              );
+            } else if (index == 3) {
+              Navigator.pushReplacementNamed(
+                context,
+                '/setting',
+              );
+            }
+          },
+
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home),
+              label: "Home",
             ),
-            Container(
-              margin: EdgeInsets.all(12),
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "Definition",
-                        style: TextStyle(color: primaryBlue, fontWeight: FontWeight.bold), // Accented label
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.copy, color: Colors.grey),
-                        onPressed: () async {
-                          String html = d.words[d.index]['khmerdef'] ?? "";
-                          String text = parse(html).body?.text ?? "";
 
-                          await Clipboard.setData(ClipboardData(text: text));
+            BottomNavigationBarItem(
+              icon: Icon(Icons.favorite_border),
+              activeIcon: Icon(Icons.favorite),
+              label: "Favorite",
+            ),
 
-                          Get.snackbar("Copied", "Definition copied");
-                        },
-                      ),
-                    ],
-                  ),
-                  Divider(),
-                  Html(data: d.words[d.index]['khmerdef'] ?? ""),
-                ],
-              ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.history_outlined),
+              activeIcon: Icon(Icons.history),
+              label: "History",
+            ),
+
+            BottomNavigationBarItem(
+              icon: Icon(Icons.settings_outlined),
+              activeIcon: Icon(Icons.settings),
+              label: "Settings",
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: currentIndex,
-        selectedItemColor: primaryBlue, // Changed from orange
-        unselectedItemColor: Colors.grey, // Cleaned up random green colors
-        type: BottomNavigationBarType.fixed,
-        onTap: (index) {
-          setState(() {
-            currentIndex = index;
-          });
-
-          if (index == 0) {
-            Navigator.pushNamed(context, '/home');
-          }
-
-          if (index == 1) {
-            Navigator.pushNamed(context, '/favorite');
-          }
-
-          if (index == 2) {
-            Navigator.pushNamed(context, '/history');
-          }
-
-          if (index == 3) {
-            Navigator.pushNamed(context, '/setting');
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: "Home",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.favorite),
-            label: "Favorite",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.history),
-            label: "History",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: "Settings",
-          ),
-        ],
-      ),
-    );
-    },);
+      );
+    });
   }
 }
